@@ -1,0 +1,5 @@
+dependencies:
+  espressif/esp_rainmaker:
+    version: "~1.0"
+  idf:
+    version: ">=5.0"

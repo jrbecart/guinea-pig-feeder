@@ -1,0 +1,23 @@
+# ESP-IDF build artifacts
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local credentials
+wifi_credentials.h
+
+# OS
+.DS_Store
+Thumbs.db

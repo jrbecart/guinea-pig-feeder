@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guinea Pig Automatic Feeder</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg-alt: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #4ecdc4;
+    --accent3: #f5a623;
+    --text: #f5f5fa;
+    --muted: #aaa;
+    --code-bg: #0a0a1a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+
+  header {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 100%);
+    padding: 60px 24px;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 12px; font-size: 2.6rem; }
+  header p { margin: 0; opacity: 0.9; font-size: 1.15rem; max-width: 700px; margin: 0 auto; }
+
+  h2 {
+    color: var(--accent2);
+    border-bottom: 2px solid var(--bg-alt);
+    padding-bottom: 8px;
+    margin-top: 48px;
+  }
+  h3 { color: var(--accent3); margin-top: 28px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 22px;
+    margin: 20px 0;
+    border-left: 4px solid var(--accent);
+  }
+  .card.teal { border-left-color: var(--accent2); }
+  .card.orange { border-left-color: var(--accent3); }
+
+  pre {
+    background: var(--code-bg);
+    color: #e6e6e6;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  code { background: var(--code-bg); padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+  pre code { background: none; padding: 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    background: var(--card);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--bg-alt);
+    font-size: 0.95rem;
+  }
+  th {
+    background: var(--bg-alt);
+    color: var(--accent2);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .feature {
+    background: var(--bg-alt);
+    padding: 18px;
+    border-radius: 8px;
+  }
+  .feature h4 { margin: 0 0 6px; color: var(--accent2); font-size: 1.05rem; }
+  .feature p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+  }
+  .stat {
+    background: var(--bg-alt);
+    padding: 18px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .stat .num { font-size: 1.8rem; color: var(--accent3); font-weight: 700; }
+  .stat .label { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+  .arch {
+    background: var(--code-bg);
+    padding: 24px;
+    border-radius: 10px;
+    text-align: center;
+    margin: 24px 0;
+  }
+  .arch pre { background: none; padding: 0; text-align: left; font-size: 0.82rem; }
+
+  footer {
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    border-top: 1px solid var(--bg-alt);
+    margin-top: 40px;
+  }
+  footer a { color: var(--accent2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  .pill {
+    display: inline-block;
+    background: var(--bg-alt);
+    color: var(--accent2);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    margin: 0 4px 4px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐹 Guinea Pig Automatic Feeder</h1>
+  <p>A dual-ESP32 IoT system to open refrigerated salad-box doors on a daily schedule, with manual override from a touchscreen or phone app.</p>
+</header>
+
+<div class="container">
+
+<h2>The Problem</h2>
+<div class="card">
+  <p>Three guinea pigs. Three refrigerated boxes of salad. Three meals a day. Need: doors open on a fixed schedule, ideally with a way to feed early on demand — locally and remotely.</p>
+</div>
+
+<h2>The Solution</h2>
+<div class="arch">
+<pre>
+                                              ┌────────┐    ┌──────────────┐
+                                              │  Wall  │ ─▶ │  USB battery │
+                                              │ outlet │    │  bank (UPS)  │
+                                              └────────┘    └──────┬───────┘
+                                                                   │ powers
+                                                                   ▼
+┌──────────────────────┐                    ┌──────────────────────┐
+│   CYD Touchscreen    │                    │     T-Relay (4CH)    │
+│  3 columns + Feed    │ ◀── ESP-NOW ─────▶ │   3 momentary pulses │
+│  Now buttons + clock │                    │   on a daily schedule│
+└──────────────────────┘                    └──────────┬───────────┘
+            │                                          │
+            └────────── shared WiFi (NTP) ─────────────┤
+                                                       │
+                                                       ▼
+                                            ┌──────────────────────┐
+                                            │   ESP RainMaker      │ ◀── Phone app
+                                            │   cloud + scheduler  │
+                                            └──────────────────────┘
+
+  Camera (front-mounted) ─▶ remote monitoring + live captions
+</pre>
+</div>
+
+<h2>Hardware</h2>
+<table>
+  <thead><tr><th>Board / Device</th><th>Role</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>LilyGo T-Relay 4CH</strong> (ESP32)</td>
+      <td>Drives 3 doors with 500 ms relay pulses</td>
+      <td>Pre-built relay board, simple wiring</td>
+    </tr>
+    <tr>
+      <td><strong>ESP32-2432S028</strong> (Cheap Yellow Display)</td>
+      <td>Touchscreen UI: clock, schedule, Feed Now buttons</td>
+      <td>Cheap (~$15), built-in 320×240 ILI9341 + XPT2046 touch</td>
+    </tr>
+    <tr>
+      <td><strong>USB battery bank</strong> (pass-through)</td>
+      <td>Powers the T-Relay; wall charger plugs into the bank</td>
+      <td>Bridges short power outages without missing scheduled feedings</td>
+    </tr>
+    <tr>
+      <td><strong>Camera</strong> (front-mounted)</td>
+      <td>Remote monitoring + live captions of feeding events</td>
+      <td>Confirms doors actually opened and the guinea pigs ate</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Stack</h2>
+<p>
+  <span class="pill">ESP-IDF v5.4</span>
+  <span class="pill">ESP RainMaker</span>
+  <span class="pill">PlatformIO</span>
+  <span class="pill">Arduino</span>
+  <span class="pill">TFT_eSPI</span>
+  <span class="pill">LVGL 9.2</span>
+  <span class="pill">ESP-NOW</span>
+  <span class="pill">XPT2046</span>
+  <span class="pill">ILI9341</span>
+</p>
+<p>Relay firmware uses ESP-IDF (required for full RainMaker support). Screen firmware uses PlatformIO+Arduino+TFT_eSPI after the ESP-IDF display path proved too painful for this CYD variant.</p>
+
+<h2>Features</h2>
+<div class="grid">
+  <div class="feature">
+    <h4>Touchscreen FEED NOW</h4>
+    <p>3 colored buttons, one per feeder. Tap to pulse the relay over ESP-NOW.</p>
+  </div>
+  <div class="feature">
+    <h4>RainMaker phone app</h4>
+    <p>Push buttons + schedule editor (<code>HH:MM</code> daily or <code>HH:MM +N</code> for first fire N days out) + per-day Schedules tab.</p>
+  </div>
+  <div class="feature">
+    <h4>"Away mode" presets</h4>
+    <p>Each relay accepts an independent <code>+N</code> day offset, so you can pre-program a trip — e.g. Breakfast <code>+1</code>, Dinner <code>+1</code>, Breakfast <code>+2</code> — and each gate auto-clears after its delayed fire.</p>
+  </div>
+  <div class="feature">
+    <h4>Live clock + countdown</h4>
+    <p>Header shows date and time; each column shows "in Xh Ym" until next trigger.</p>
+  </div>
+  <div class="feature">
+    <h4>NVS-persisted schedules</h4>
+    <p>If WiFi or cloud goes down, the local scheduler keeps firing on time.</p>
+  </div>
+  <div class="feature">
+    <h4>Status LED heartbeat</h4>
+    <p>GPIO 25 blinks at 2 Hz while waiting for WiFi, solid-on once connected.</p>
+  </div>
+  <div class="feature">
+    <h4>OTA-ready</h4>
+    <p>RainMaker OTA enabled — push firmware updates to the relay over the air.</p>
+  </div>
+  <div class="feature">
+    <h4>UPS-style power</h4>
+    <p>Wall charger feeds a USB battery bank that powers the T-Relay. Brief outages don't miss feedings.</p>
+  </div>
+  <div class="feature">
+    <h4>Live camera + captions</h4>
+    <p>Front-mounted camera lets you watch the feeders open and the guinea pigs eat in real time, with captions of feeding events.</p>
+  </div>
+</div>
+
+<h2>Architecture</h2>
+
+<h3>Relay firmware (<code>firmware_relay/</code>)</h3>
+<pre><code>main.c              ─── boot orchestration
+wifi_init.c         ─── WiFi STA + NTP + LED state hooks
+relay_control.c     ─── GPIO pulse + status-LED FreeRTOS task
+scheduler.c         ─── NVS-backed daily times + 30s check loop
+rainmaker_setup.c   ─── RainMaker device, params, schedules, console
+espnow_comm.c       ─── ESP-NOW peer (relay ↔ screen)
+</code></pre>
+
+<h3>Screen firmware (<code>firmware_screen_pio/</code>)</h3>
+<pre><code>src/main.cpp        ─── all-in-one Arduino sketch:
+                          - WiFi + NTP
+                          - TFT_eSPI display init
+                          - XPT2046 touch on separate VSPI bus
+                          - LVGL 9.2 UI
+                          - ESP-NOW peer + recv callback
+include/lv_conf.h   ─── minimal LVGL config
+include/espnow_protocol.h ─── shared message types
+</code></pre>
+
+<h3>Shared protocol (<code>common/espnow_protocol/</code>)</h3>
+<table>
+  <thead><tr><th>Message</th><th>Direction</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>MSG_MANUAL_TRIGGER</code></td><td>screen → relay</td><td>Pulse relay N now</td></tr>
+    <tr><td><code>MSG_SCHEDULE_SET</code></td><td>screen → relay</td><td>Set HH:MM for relay N</td></tr>
+    <tr><td><code>MSG_STATE_UPDATE</code></td><td>relay → screen (every 10 s)</td><td>Schedules + last-triggered + status</td></tr>
+    <tr><td><code>MSG_ACK</code></td><td>bidirectional</td><td>Confirms receipt</td></tr>
+  </tbody>
+</table>
+
+<h2>Lessons Learned</h2>
+<table>
+  <thead><tr><th>Pitfall</th><th>Symptom</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td>ESP-IDF <code>esp_lcd</code> on the CYD's ILI9341_2</td><td>Mirrored text, split address window, unreliable hit-testing</td><td>Switched to PIO+Arduino+TFT_eSPI</td></tr>
+    <tr><td><code>lvgl_port</code> overrides orientation flags</td><td>Mirror calls in <code>display_init()</code> had no effect</td><td>Set them in <code>lvgl_port_display_cfg.rotation</code></td></tr>
+    <tr><td>Phone app doesn't see the device</td><td>Claim ≠ user-node mapping</td><td><code>test --addnode</code> + <code>add-user</code> via serial console</td></tr>
+    <tr><td>First ESP-NOW packet works, others lost</td><td>Arduino WiFi power save drops packets silently</td><td><code>WiFi.setSleep(false)</code></td></tr>
+    <tr><td>Status LED flashes once and dies</td><td>LED is <strong>active LOW</strong> on this board</td><td>Drive GPIO 25 LOW to light it</td></tr>
+    <tr><td>Relay reboots in a loop</td><td>USB power bank auto-shutoff / brownout during WiFi spike</td><td>Use a wall USB charger</td></tr>
+  </tbody>
+</table>
+
+<h2>Numbers</h2>
+<div class="stat-grid">
+  <div class="stat"><div class="num">~1.5k</div><div class="label">lines of code</div></div>
+  <div class="stat"><div class="num">2</div><div class="label">ESP32 boards</div></div>
+  <div class="stat"><div class="num">10 ms</div><div class="label">touch → relay (ESP-NOW)</div></div>
+  <div class="stat"><div class="num">500 ms</div><div class="label">cloud → relay</div></div>
+  <div class="stat"><div class="num">500 ms</div><div class="label">relay pulse width</div></div>
+  <div class="stat"><div class="num">1.1 MB</div><div class="label">flash per firmware</div></div>
+</div>
+
+<h2>Future Ideas</h2>
+<div class="card teal">
+  <ul>
+    <li>Move screen firmware to ESPHome → first-class Home Assistant integration</li>
+    <li>Add per-feeder portion-size sensor (load cell / IR break-beam)</li>
+    <li>Schedule presets (weekday vs weekend)</li>
+    <li>Battery backup with brownout-safe reboot</li>
+  </ul>
+</div>
+
+</div>
+
+<footer>
+  Repo · <a href="https://github.com/Jrbecart/guinea-pig-feeder">github.com/Jrbecart/guinea-pig-feeder</a>
+</footer>
+
+</body>
+</html>
